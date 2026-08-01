@@ -36,17 +36,24 @@ public class MainScreen(BookService bookService) {
       switch (option.Value) {
         case 1:
           var books = _service.FindAll();
-
           AnsiConsole.Clear();
-          var table = new Table();
 
-          table.AddColumn("Uuid");
-          table.AddColumn("Título");
-          table.AddColumn("Isbn");
-          table.AddColumn("Género");
+          if (!_service.ExistOne()) {
+            AnsiConsole.MarkupLine("[DarkOrange]¡No hay libros para mostrar![/]");
+            break;
+          }
+
+          var table = new Table()
+          .BorderColor(Color.Aqua)
+          .RoundedBorder();
+
+          table.AddColumn("[Cornsilk1]Uuid[/]");
+          table.AddColumn("[Cornsilk1]Título[/]");
+          table.AddColumn("[Cornsilk1]Isbn[/]");
+          table.AddColumn("[Cornsilk1]Género[/]");
 
           foreach (Book book in books) {
-            table.AddRow(book.Uuid.ToString(), book.Title, book.Isbn, book.Gender);
+            table.AddRow(book.Uuid.ToString()[..8], book.Title, book.Isbn, book.Gender);
           }
 
           AnsiConsole.Write(table);
@@ -54,18 +61,46 @@ public class MainScreen(BookService bookService) {
           break;
         case 2:
           AnsiConsole.Clear();
-          Guid uuid = AnsiConsole.Ask<Guid>("Ingresa el uuid del libro: ");
+
+          if (!_service.ExistOne()) {
+            AnsiConsole.MarkupLine("[DarkOrange]¡No hay libros para eliminar![/]");
+            break;
+          }
+
+          // [ ("abc-...", "El mundo de sofía"), ("def-...", "El diario de Ana Frank"), ... ]
+          var bookChoices = _service.FindAll().Select(b => (b.Uuid, b.Title));
+
+          var bookSelectionPrompt = new SelectionPrompt<(Guid Uuid, string Title)>()
+          .Title("Indica el libro a eliminar: ")
+          .AddChoices(bookChoices)
+          .HighlightStyle(Color.GreenYellow)
+          .EnableSearch()
+          .SearchPlaceholderText("Escribe el libro que quieres eliminar...")
+          .PageSize(5)
+          .WrapAround()
+          .UseConverter(b => $"{b.Title}");
+
+          var bookSelected = AnsiConsole.Prompt(bookSelectionPrompt);
+
+          Console.WriteLine();
+
+
           bool confirmDelete = AnsiConsole.Confirm("¿Estas seguro?");
 
           AnsiConsole.Clear();
 
           if (confirmDelete) {
-            _service.Delete(uuid);
+            int rowsDeleted = _service.Delete(bookSelected.Uuid);
+
+            if (rowsDeleted < 1) {
+              AnsiConsole.MarkupLine("[DarkOrange]¡El libro no existe![/]");
+              break;
+            }
             AnsiConsole.MarkupLine("[GreenYellow]¡Libro eliminado![/]");
+            break;
           }
-          else {
-            AnsiConsole.MarkupLine($"[DarkOrange]¡Operación cancelada![/]");
-          }
+
+          AnsiConsole.MarkupLine($"[DarkOrange]¡Operación cancelada![/]");
           break;
         case 3:
           AnsiConsole.Clear();
@@ -87,22 +122,46 @@ public class MainScreen(BookService bookService) {
           break;
         case 4:
           AnsiConsole.Clear();
-          Guid uuidToUpdate = AnsiConsole.Ask<Guid>("Ingresa el uuid del libro: ");
-          string newTitle = AnsiConsole.Ask<string>("Ingrese el título: ");
-          string newIsbn = AnsiConsole.Ask<string>("Ingrese el ISBN: ");
-          string newGender = AnsiConsole.Ask<string>("Ingrese el género: ");
 
+          if (!_service.ExistOne()) {
+            AnsiConsole.MarkupLine("[DarkOrange]¡No hay libros para actualizar![/]");
+            break;
+          }
+
+          var bookChoicesToUpdate = _service.FindAll().Select(b => (b.Uuid, b.Title));
+
+          var bookSelectionPromptToUpdate = new SelectionPrompt<(Guid Uuid, string Title)>()
+          .Title("Indica el libro a eliminar: ")
+          .AddChoices(bookChoicesToUpdate)
+          .HighlightStyle(Color.GreenYellow)
+          .EnableSearch()
+          .SearchPlaceholderText("Escribe el libro que quieres eliminar...")
+          .PageSize(5)
+          .WrapAround()
+          .UseConverter(b => $"{b.Title}");
+
+          var bookSelectedToUpdate = AnsiConsole.Prompt(bookSelectionPromptToUpdate);
+
+          // Estoy seguro de que el libro existe en este punto por eso pongo el operador !
+          var bookToUpdate = _service.FindOne(bookSelectedToUpdate.Uuid)!;
+
+
+          string newTitle = AnsiConsole.Ask<string>("Ingrese el título: ", bookToUpdate.Title);
+          string newIsbn = AnsiConsole.Ask<string>("Ingrese el ISBN: ", bookToUpdate.Isbn);
+          string newGender = AnsiConsole.Ask<string>("Ingrese el género: ", bookToUpdate.Gender);
+
+          AnsiConsole.WriteLine();
           bool confirmUpdate = AnsiConsole.Confirm("¿Estas seguro?");
 
           AnsiConsole.Clear();
 
           if (confirmUpdate) {
-            _service.Update(uuidToUpdate, newTitle, newIsbn, newGender);
+            _service.Update(bookSelectedToUpdate.Uuid, newTitle, newIsbn, newGender);
             AnsiConsole.MarkupLine("[GreenYellow]¡Libro actualizado exitosamente![/]");
+            break;
           }
-          else {
-            AnsiConsole.MarkupLine($"[DarkOrange]¡Operación cancelada![/]");
-          }
+
+          AnsiConsole.MarkupLine($"[DarkOrange]¡Operación cancelada![/]");
           break;
         default:
           running = false;

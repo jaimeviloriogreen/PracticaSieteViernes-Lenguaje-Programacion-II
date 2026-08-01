@@ -24,6 +24,12 @@ public class BookService(BookRepository bookRepository) {
 
   public int Update(Guid uuid, string title, string isbn, string gender) {
     return _bookRepository.Update(uuid, title, isbn, gender);
+  }
+  public bool ExistOne() {
+    return _bookRepository.ExistOne();
+  }
 
+  public Book? FindOne(Guid uuid) {
+    return _bookRepository.FindOne(uuid);
   }
 }
