@@ -90,6 +90,7 @@ public class MainScreen(BookService bookService) {
           AnsiConsole.Clear();
 
           if (confirmDelete) {
+
             int rowsDeleted = _service.Delete(bookSelected.Uuid);
 
             if (rowsDeleted < 1) {
@@ -108,6 +109,7 @@ public class MainScreen(BookService bookService) {
           string isbn = AnsiConsole.Ask<string>("Ingrese el ISBN: ");
           string gender = AnsiConsole.Ask<string>("Ingrese el género: ");
 
+          AnsiConsole.WriteLine();
           bool confirmCreate = AnsiConsole.Confirm("¿Estas seguro?");
 
           AnsiConsole.Clear();
